@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 하루 플래너</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=DM+Sans:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #f0ece8;
+      --paper:     #faf8f6;
+      --paper2:    #f5f1ee;
+      --border:    #e2dbd5;
+      --border2:   #d4cbc4;
+      --text:      #1e1a17;
+      --text-sub:  #6b5f57;
+      --text-mute: #b0a49c;
+      --accent:    #1e1a17;
+      --accent2:   #6b5f57;
+      --accent-bg: #ede8e4;
+      --green:     #6b5f57;
+      --green-bg:  #e8e2dd;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    #page {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 20px;
+      gap: 12px;
+    }
+
+    /* ── 헤더 ── */
+    #header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid var(--border2);
+      flex-shrink: 0;
+    }
+    #header-label {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: var(--text-mute);
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+    #header-date {
+      font-family: 'Nanum Myeongjo', serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+    }
+    #header-weekday { font-size: 12px; color: var(--text-sub); margin-top: 3px; font-weight: 300; }
+    #header-deco { font-family: 'Nanum Myeongjo', serif; font-size: 13px; color: var(--text-mute); }
+
+    /* ── 학년/반 입력 ── */
+    .gc-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .gc-input-wrap input {
+      width: 30px;
+      text-align: center;
+      border: 1px solid var(--border2);
+      border-radius: 3px;
+      padding: 2px 3px;
+      font-size: 11px;
+      background: var(--paper);
+      color: var(--text);
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+    .gc-input-wrap input::-webkit-outer-spin-button,
+    .gc-input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .gc-input-wrap input:focus { border-color: var(--accent); }
+    .gc-input-wrap span { font-size: 10px; color: var(--text-mute); }
+    #btn-fetch-tt {
+      background: var(--accent);
+      color: var(--paper);
+      border: none;
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      letter-spacing: 0.04em;
+      transition: opacity 0.1s;
+    }
+    #btn-fetch-tt:hover { opacity: 0.7; }
+    #btn-fetch-tt:disabled { opacity: 0.4; cursor: default; }
+
+    /* ── 날짜 네비게이션 ── */
+    #date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--paper2);
+      flex-shrink: 0;
+    }
+    #date-nav button {
+      background: none; border: none;
+      cursor: pointer; color: var(--text-mute);
+      font-size: 14px; padding: 0 6px; line-height: 1;
+      transition: color 0.1s;
+    }
+    #date-nav button:hover { color: var(--accent); }
+    #date-label {
+      font-size: 11px; color: var(--text-sub);
+      letter-spacing: 0.04em; text-align: center;
+    }
+
+    /* ── 3단 메인 레이아웃 ── */
+    #main {
+      display: grid;
+      grid-template-columns: 200px 1fr 1fr;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── 공통 패널 ── */
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--paper2);
+      flex-shrink: 0;
+    }
+    .panel-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--border2);
+      flex-shrink: 0;
+    }
+    .panel-title {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    /* ── 오늘 시간표 ── */
+    #today-day-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-sub);
+      text-align: center;
+      padding: 6px 0 8px;
+      letter-spacing: 0.1em;
+    }
+    .today-slot {
+      display: flex;
+      align-items: stretch;
+      margin-bottom: 3px;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .today-slot-time {
+      background: var(--paper2);
+      border-right: 1px solid var(--border);
+      padding: 5px 6px;
+      text-align: center;
+      flex-shrink: 0;
+      width: 44px;
+    }
+    .today-slot-time .sp { font-size: 10px; font-weight: 500; color: var(--text-sub); }
+    .today-slot-time .st { font-size: 9px; color: var(--text-mute); margin-top: 1px; }
+    .today-slot-content {
+      flex: 1;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.1s;
+      min-height: 38px;
+    }
+    .today-slot-content:hover { background: var(--accent-bg); }
+    .today-slot-content .cs { font-size: 11px; font-weight: 500; }
+    .today-slot-content .ct { font-size: 10px; color: var(--text-sub); margin-top: 1px; }
+    .today-slot-content .cr { font-size: 9px; color: var(--text-mute); }
+    .today-slot-content .ce { color: var(--border2); font-size: 13px; }
+    .slot-lunch { background: #e8f0e4 !important; }
+    .slot-lunch .today-slot-time { background: #d8e8d2 !important; }
+    .slot-dinner { background: #e8e4f0 !important; }
+    .slot-dinner .today-slot-time { background: #d8d2e8 !important; }
+    .slot-break { background: var(--paper2) !important; opacity: 0.7; }
+    .slot-fixed-label { font-size: 10px; color: var(--text-mute); letter-spacing: 0.06em; padding: 5px 8px; display: flex; align-items: center; }
+
+    /* ── 할 일 ── */
+    .todo-input-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    #todo-input {
+      flex: 1;
+      border: none;
+      border-bottom: 1.5px solid var(--border2);
+      background: transparent;
+      padding: 5px 2px;
+      font-size: 12px;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      color: var(--text);
+      outline: none;
+    }
+    #todo-input:focus { border-bottom-color: var(--accent); }
+    #todo-input::placeholder { color: var(--text-mute); }
+    #btn-add-todo {
+      background: var(--accent);
+      border: none;
+      color: var(--paper);
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: opacity 0.1s;
+    }
+    #btn-add-todo:hover { opacity: 0.7; }
+
+    #todo-list { display: flex; flex-direction: column; gap: 2px; }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      cursor: grab;
+      transition: box-shadow 0.1s, opacity 0.1s;
+      user-select: none;
+    }
+    .todo-item:active { cursor: grabbing; }
+    .todo-item.dragging { opacity: 0.4; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .todo-item.done { opacity: 0.4; }
+    .todo-check {
+      width: 14px; height: 14px;
+      border: 1.5px solid var(--border2);
+      border-radius: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.1s;
+    }
+    .todo-check:hover { border-color: var(--accent); }
+    .todo-check.checked { background: var(--accent); border-color: var(--accent); }
+    .todo-check.checked::after { content: '✓'; color: var(--paper); font-size: 9px; }
+    .todo-text { flex: 1; font-size: 12px; color: var(--text); word-break: break-word; }
+    .todo-item.done .todo-text { text-decoration: line-through; color: var(--text-mute); }
+    .todo-drag-icon { color: var(--text-mute); font-size: 11px; cursor: grab; }
+    .todo-delete {
+      background: none; border: none;
+      color: var(--text-mute); cursor: pointer;
+      font-size: 13px; padding: 0;
+      opacity: 0; transition: opacity 0.1s;
+    }
+    .todo-item:hover .todo-delete { opacity: 1; }
+    .todo-delete:hover { color: var(--accent); }
+    .todo-empty { font-size: 11px; color: var(--text-mute); text-align: center; padding: 16px 0; }
+
+    #btn-clear-done {
+      background: none; border: none;
+      color: var(--text-mute); font-size: 10px;
+      cursor: pointer; font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      letter-spacing: 0.06em; padding: 6px 0;
+      text-decoration: underline; text-underline-offset: 2px;
+      display: block; margin-top: 4px;
+    }
+    #btn-clear-done:hover { color: var(--accent); }
+
+    /* ── 스톱워치 ── */
+    #todo-panel-body {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    #stopwatch-wrap {
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0;
+    }
+    #sw-display {
+      text-align: center;
+      font-family: 'DM Sans', monospace;
+      font-size: 42px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    #sw-controls {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+    .sw-btn {
+      background: none;
+      border: 1px solid var(--border2);
+      border-radius: 4px;
+      padding: 6px 20px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      color: var(--text-sub);
+      transition: all 0.1s;
+    }
+    .sw-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .sw-btn.primary { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+    .sw-btn.primary:hover { opacity: 0.75; }
+
+    /* ── 시간대별 플래너 ── */
+    .planner-slot {
+      display: flex;
+      align-items: stretch;
+      margin-bottom: 3px;
+      border-radius: 5px;
+      overflow: visible;
+      border: 1px solid var(--border);
+      transition: border-color 0.1s;
+      min-height: 32px;
+    }
+    .planner-slot.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+    .planner-slot-time {
+      background: var(--paper2);
+      border-right: 1px solid var(--border);
+      padding: 6px 6px;
+      text-align: center;
+      flex-shrink: 0;
+      width: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .planner-slot-time .sp { font-size: 10px; font-weight: 500; color: var(--text-sub); }
+    .planner-slot-time .st { font-size: 9px; color: var(--text-mute); margin-top: 1px; }
+    .planner-slot-content {
+      flex: 1;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-height: 30px;
+    }
+    .planner-task {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent-bg);
+      border-radius: 4px;
+      padding: 4px 7px;
+      font-size: 11px;
+      color: var(--text);
+    }
+    .planner-task-text { flex: 1; }
+    .planner-task-remove {
+      background: none; border: none;
+      color: var(--text-mute); cursor: pointer;
+      font-size: 12px; padding: 0;
+      line-height: 1;
+      transition: color 0.1s;
+    }
+    .planner-task-remove:hover { color: var(--accent); }
+    .planner-slot-empty {
+      font-size: 10px;
+      color: var(--text-mute);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 22px;
+      opacity: 0.5;
+    }
+    .ps-lunch { background: #e8f0e4 !important; }
+    .ps-lunch .planner-slot-time { background: #d8e8d2 !important; }
+    .ps-dinner { background: #e8e4f0 !important; }
+    .ps-dinner .planner-slot-time { background: #d8d2e8 !important; }
+    .ps-break { background: var(--paper2) !important; opacity: 0.6; }
+
+    /* ── 할 일 선택 피커 ── */
+    #todo-picker {
+      display: none;
+      position: fixed;
+      z-index: 200;
+      background: var(--paper);
+      border: 1px solid var(--border2);
+      border-radius: 7px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      min-width: 180px;
+      max-width: 240px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+    #todo-picker.open { display: block; }
+    .picker-item {
+      padding: 7px 12px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.1s;
+    }
+    .picker-item:hover { background: var(--accent-bg); }
+    .picker-item.already { color: var(--text-mute); cursor: default; }
+    .picker-empty {
+      padding: 10px 12px;
+      font-size: 11px;
+      color: var(--text-mute);
+    }
+    .planner-slot-add {
+      background: none; border: none;
+      color: var(--text-mute);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+      flex-shrink: 0;
+      align-self: center;
+      transition: color 0.1s;
+    }
+    .planner-slot-add:hover { color: var(--accent); }
+
+    /* ── 팝업 ── */
+    .overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.2);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .popup {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+      width: 280px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+    }
+    .popup-title {
+      font-family: 'Nanum Myeongjo', serif;
+      font-size: 14px;
+      color: var(--text);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .popup label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-mute);
+      margin-bottom: 4px;
+      margin-top: 12px;
+    }
+    .popup label:first-of-type { margin-top: 0; }
+    .popup input {
+      width: 100%;
+      padding: 6px 0;
+      border: none;
+      border-bottom: 1.5px solid var(--border2);
+      background: transparent;
+      font-size: 13px;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      color: var(--text);
+      outline: none;
+    }
+    .popup input:focus { border-bottom-color: var(--accent); }
+    .popup-actions {
+      display: flex; gap: 8px;
+      margin-top: 18px; align-items: center;
+    }
+    .btn-primary {
+      background: var(--accent); color: var(--paper);
+      border: none; padding: 7px 16px;
+      border-radius: 4px; cursor: pointer;
+      font-size: 12px; font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      transition: opacity 0.1s;
+    }
+    .btn-primary:hover { opacity: 0.75; }
+    .btn-secondary {
+      background: none; color: var(--text-sub);
+      border: 1px solid var(--border);
+      padding: 7px 16px; border-radius: 4px;
+      cursor: pointer; font-size: 12px;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+    }
+    .btn-delete {
+      background: none; border: none;
+      color: var(--text-mute); font-size: 11px;
+      cursor: pointer; margin-right: auto;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      text-decoration: underline; text-underline-offset: 2px;
+    }
+    .btn-delete:hover { color: var(--accent); }
+
+    /* ── 온보딩 ── */
+    #onboarding {
+      display: none;
+      position: fixed; inset: 0;
+      background: var(--bg);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 0;
+    }
+    #onboarding.open { display: flex; }
+    #onboarding-box {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 40px 44px;
+      width: 320px;
+      text-align: center;
+    }
+    #onboarding-title {
+      font-family: 'Nanum Myeongjo', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    #onboarding-sub {
+      font-size: 12px;
+      color: var(--text-mute);
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+    .ob-label {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-mute);
+      text-align: left;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .ob-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ob-row input {
+      flex: 1;
+      border: none;
+      border-bottom: 1.5px solid var(--border2);
+      background: transparent;
+      padding: 7px 2px;
+      font-size: 16px;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      color: var(--text);
+      outline: none;
+      text-align: center;
+      -moz-appearance: textfield;
+    }
+    .ob-row input::-webkit-outer-spin-button,
+    .ob-row input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .ob-row input:focus { border-bottom-color: var(--accent); }
+    .ob-row span { font-size: 13px; color: var(--text-sub); flex-shrink: 0; }
+    #btn-onboarding-start {
+      width: 100%;
+      background: var(--accent);
+      color: var(--paper);
+      border: none;
+      border-radius: 6px;
+      padding: 11px 0;
+      font-size: 13px;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.15s;
+      letter-spacing: 0.04em;
+    }
+    #btn-onboarding-start:hover { opacity: 0.75; }
+    #btn-onboarding-skip {
+      background: none; border: none;
+      color: var(--text-mute); font-size: 11px;
+      cursor: pointer; margin-top: 14px;
+      font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+      text-decoration: underline; text-underline-offset: 3px;
+    }
+    #btn-onboarding-skip:hover { color: var(--text-sub); }
+  </style>
+</head>
+<body>
+
+<!-- 온보딩 -->
+<div id="onboarding">
+  <div id="onboarding-box">
+    <div id="onboarding-title">나의 하루 플래너</div>
+    <div id="onboarding-sub">처음 오셨군요!<br>학년과 반을 입력하면 시간표를 자동으로 불러옵니다.</div>
+    <label class="ob-label">학년 / 반</label>
+    <div class="ob-row">
+      <input id="ob-grade" type="number" min="1" max="3" placeholder="1">
+      <span>학년</span>
+      <input id="ob-class" type="number" min="1" max="30" placeholder="1">
+      <span>반</span>
+    </div>
+    <button id="btn-onboarding-start">시작하기</button>
+    <br>
+    <button id="btn-onboarding-skip">시간표 없이 시작</button>
+  </div>
+</div>
+
+<div id="page">
+
+  <!-- 헤더 -->
+  <div id="header">
+    <div>
+      <div id="header-label">Daily Planner</div>
+      <div id="header-date"></div>
+      <div id="header-weekday"></div>
+    </div>
+    <div id="header-deco">나의 하루 ✦</div>
+  </div>
+
+  <!-- 3단 메인 -->
+  <div id="main">
+
+    <!-- 1. 오늘 시간표 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot"></div>
+        <div class="panel-title">Today</div>
+        <div class="gc-input-wrap">
+          <input id="input-grade" type="number" min="1" max="3" placeholder="학년">
+          <span>학년</span>
+          <input id="input-class" type="number" min="1" max="30" placeholder="반">
+          <span>반</span>
+          <button id="btn-fetch-tt">조회</button>
+        </div>
+      </div>
+      <div id="date-nav">
+        <button id="btn-prev-day">&#8249;</button>
+        <span id="date-label"></span>
+        <button id="btn-next-day">&#8250;</button>
+      </div>
+      <div class="panel-body" id="today-timetable"></div>
+    </div>
+
+    <!-- 2. 할 일 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot" style="background:var(--green)"></div>
+        <div class="panel-title">To — Do</div>
+      </div>
+      <div class="panel-body" id="todo-panel-body">
+        <div class="todo-input-row">
+          <input id="todo-input" type="text" placeholder="add a task ..." autocomplete="off">
+          <button id="btn-add-todo">+</button>
+        </div>
+        <div id="todo-list"></div>
+        <button id="btn-clear-done">clear completed</button>
+        <div id="stopwatch-wrap">
+          <div id="sw-display">00:00.0</div>
+          <div id="sw-controls">
+            <button class="sw-btn primary" id="sw-start">start</button>
+            <button class="sw-btn" id="sw-reset">reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 시간대별 플래너 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot" style="background:var(--accent2)"></div>
+        <div class="panel-title">Schedule</div>
+        <span style="margin-left:6px;font-size:9px;color:var(--text-mute);">drag tasks here</span>
+      </div>
+      <div class="panel-body" id="planner-slots"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 할 일 피커 -->
+<div id="todo-picker"></div>
+
+<!-- 수업 편집 팝업 -->
+<div class="overlay" id="edit-overlay">
+  <div class="popup">
+    <div class="popup-title" id="edit-popup-title">수업 편집</div>
+    <label>과목</label>
+    <input id="edit-subject" type="text" placeholder="수학">
+    <label>선생님</label>
+    <input id="edit-teacher" type="text" placeholder="김선생">
+    <label>강의실</label>
+    <input id="edit-room" type="text" placeholder="3-2">
+    <div class="popup-actions">
+      <button class="btn-delete" id="edit-delete">삭제</button>
+      <button class="btn-secondary" id="edit-cancel">취소</button>
+      <button class="btn-primary" id="edit-save">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS    = ['월','화','수','목','금'];
+const DAYS_EN = ['MON','TUE','WED','THU','FRI'];
+const MONTHS_SHORT = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const WEEKDAYS_KO = ['일','월','화','수','목','금','토'];
+
+const TIME_SLOTS = [
+  { key:'p1',     label:'1교시',    start:'09:10', end:'10:00', type:'class' },
+  { key:'p2',     label:'2교시',    start:'10:10', end:'11:00', type:'class' },
+  { key:'p3',     label:'3교시',    start:'11:10', end:'12:00', type:'class' },
+  { key:'p4',     label:'4교시',    start:'12:10', end:'13:00', type:'class' },
+  { key:'lunch',  label:'점심',     start:'13:00', end:'14:00', type:'fixed' },
+  { key:'p5',     label:'5교시',    start:'14:00', end:'14:50', type:'class' },
+  { key:'p6',     label:'6교시',    start:'15:00', end:'15:50', type:'class' },
+  { key:'p7',     label:'7교시',    start:'16:00', end:'16:50', type:'class' },
+  { key:'dinner', label:'저녁',     start:'16:50', end:'18:50', type:'fixed' },
+  { key:'night1', label:'야자 1',   start:'18:50', end:'21:40', type:'class' },
+  { key:'break',  label:'휴식',     start:'21:40', end:'22:10', type:'break' },
+  { key:'night2', label:'야자 2',   start:'22:10', end:'23:59', type:'class' },
+];
+
+const HOUR_SLOTS = Array.from({length: 19}, (_, i) => ({
+  key: `h${String(i + 6).padStart(2,'0')}`,
+  label: `${String(i + 6).padStart(2,'0')}:00`,
+}));
+
+const STORAGE_KEY = 'school-timetable-v2';
+const GC_KEY      = 'school-grade-class';
+
+// ── NEIS 설정 ──
+const NEIS_API_KEY = '8812a68f8ab84e56aa222fba56d4e8ef';
+const NEIS_ATPT    = 'J10';
+const NEIS_SCHUL   = '7530851';
+const NEIS_EP      = 'hisTimetable';
+
+function load()    { try { const r=localStorage.getItem(STORAGE_KEY); return r?JSON.parse(r):null; } catch{return null;} }
+function save(d)   { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+function loadGC()  { try { const r=localStorage.getItem(GC_KEY); return r?JSON.parse(r):null; } catch{return null;} }
+function saveGC(g) { localStorage.setItem(GC_KEY, JSON.stringify(g)); }
+
+function defaultData() {
+  const tt = {};
+  for (const day of DAYS) {
+    tt[day] = {};
+    for (const s of TIME_SLOTS)
+      if (s.type==='class') tt[day][s.key] = {subject:'',teacher:'',room:''};
+  }
+  return { timetable: tt, todos: {}, schedule: {} };
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function todayYMD() {
+  const d=new Date();
+  return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function todayDayKey() {
+  const w = new Date().getDay(); // 0=일, 1=월 ... 5=금, 6=토
+  if (w === 0 || w === 6) return '월'; // 주말이면 월요일 표시
+  return DAYS[w - 1];
+}
+
+// ── NEIS 시간표 연동 ──
+let selectedDate   = new Date();
+let fetchedWeekMon = null; // 마지막으로 조회한 주의 월요일 (YYYYMMDD)
+
+function getMonday(d) {
+  const w = d.getDay();
+  const mon = new Date(d);
+  mon.setDate(d.getDate() - (w === 0 ? 6 : w - 1));
+  return mon;
+}
+function getWeekRange(d) {
+  const mon = getMonday(d);
+  const fri = new Date(mon);
+  fri.setDate(mon.getDate() + 4);
+  return { from: fmtD(mon), to: fmtD(fri) };
+}
+function fmtD(d) {
+  return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+}
+function ymdToDay(ymd) {
+  const w = new Date(+ymd.slice(0,4), +ymd.slice(4,6)-1, +ymd.slice(6,8)).getDay();
+  if (w === 0 || w === 6) return null;
+  return DAYS[w - 1];
+}
+function selectedDayKey() {
+  const w = selectedDate.getDay();
+  if (w === 0 || w === 6) return null; // 주말
+  return DAYS[w - 1];
+}
+function formatDateLabel(d) {
+  const DAY_KO = ['일','월','화','수','목','금','토'];
+  return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAY_KO[d.getDay()]})`;
+}
+function updateDateLabel() {
+  document.getElementById('date-label').textContent = formatDateLabel(selectedDate);
+}
+
+async function fetchNeisTimetable(grade, cls, data) {
+  const btn = document.getElementById('btn-fetch-tt');
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const { from, to } = getWeekRange(selectedDate);
+    fetchedWeekMon = fmtD(getMonday(selectedDate));
+    const url = `https://open.neis.go.kr/hub/${NEIS_EP}?KEY=${NEIS_API_KEY}&Type=json` +
+      `&ATPT_OFCDC_SC_CODE=${NEIS_ATPT}&SD_SCHUL_CODE=${NEIS_SCHUL}` +
+      `&GRADE=${grade}&CLASS_NM=${cls}&TI_FROM_YMD=${from}&TI_TO_YMD=${to}&pSize=200`;
+
+    const res  = await fetch(url);
+    const json = await res.json();
+    const rows = json?.[NEIS_EP]?.[1]?.row;
+
+    if (!rows || !rows.length) {
+      alert(`${grade}학년 ${cls}반 시간표 데이터가 없습니다.`);
+      return;
+    }
+
+    // 기존 시간표 초기화
+    for (const day of DAYS) {
+      data.timetable[day] = {};
+      for (const s of TIME_SLOTS)
+        if (s.type === 'class') data.timetable[day][s.key] = { subject:'', teacher:'', room:'' };
+    }
+
+    for (const row of rows) {
+      const day = ymdToDay(row.ALL_TI_YMD);
+      if (!day) continue;
+      const key = `p${row.PERIO}`;
+      if (!data.timetable[day]?.[key]) continue;
+      data.timetable[day][key].subject = row.ITRT_CNTNT ?? '';
+    }
+
+    save(data);
+    saveGC({ grade, cls });
+    renderTodayTimetable(data);
+  } catch (e) {
+    alert('시간표를 불러오지 못했습니다: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '조회';
+  }
+}
+
+// ── OpenRouter ──
+const OR_KEY_STORAGE = 'openrouter-api-key';
+function getORKey() { return localStorage.getItem(OR_KEY_STORAGE) || ''; }
+function setORKey(key) { localStorage.setItem(OR_KEY_STORAGE, key); }
+async function callOpenRouter(messages, model = 'google/gemini-2.0-flash-001') {
+  const key = getORKey();
+  if (!key) throw new Error('OpenRouter API Key가 없습니다.');
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'http://localhost:8080',
+    },
+    body: JSON.stringify({ model, messages }),
+  });
+  if (!res.ok) { const e=await res.json().catch(()=>({})); throw new Error(e?.error?.message||`HTTP ${res.status}`); }
+  const json = await res.json();
+  return json.choices?.[0]?.message?.content ?? '';
+}
+
+// ── 오늘 시간표 렌더 ──
+function renderTodayTimetable(data) {
+  const day = selectedDayKey();
+  const container = document.getElementById('today-timetable');
+  container.innerHTML = '';
+  updateDateLabel();
+
+  if (!day) {
+    container.innerHTML = '<div style="text-align:center;padding:32px 0;font-size:12px;color:var(--text-mute);">주말에는 수업이 없습니다</div>';
+    return;
+  }
+
+  for (const slot of TIME_SLOTS) {
+    const div = document.createElement('div');
+    div.className = 'today-slot';
+
+    const timeDiv = document.createElement('div');
+    timeDiv.className = 'today-slot-time';
+    timeDiv.innerHTML = `<div class="sp">${slot.label}</div><div class="st">${slot.start}</div>`;
+
+    if (slot.type === 'fixed') {
+      div.classList.add(slot.key === 'lunch' ? 'slot-lunch' : 'slot-dinner');
+      div.appendChild(timeDiv);
+      const label = document.createElement('div');
+      label.className = 'slot-fixed-label';
+      label.textContent = slot.label;
+      div.appendChild(label);
+    } else if (slot.type === 'break') {
+      div.classList.add('slot-break');
+      div.appendChild(timeDiv);
+      const label = document.createElement('div');
+      label.className = 'slot-fixed-label';
+      label.textContent = '— 쉬는 시간 —';
+      div.appendChild(label);
+    } else {
+      const cell = data.timetable[day]?.[slot.key] ?? {subject:'',teacher:'',room:''};
+      div.appendChild(timeDiv);
+      const content = document.createElement('div');
+      content.className = 'today-slot-content';
+      if (!cell.subject && !cell.teacher && !cell.room) {
+        content.innerHTML = '<span class="ce">·</span>';
+      } else {
+        content.innerHTML = `
+          <div class="cs">${esc(cell.subject)}</div>
+          <div class="ct">${esc(cell.teacher)}</div>
+          <div class="cr">${esc(cell.room)}</div>`;
+      }
+      content.addEventListener('click', () => openEditPopup(day, slot.key, slot.label, data));
+      div.appendChild(content);
+    }
+    container.appendChild(div);
+  }
+}
+
+// ── 편집 팝업 ──
+let _ctx = null;
+
+function openEditPopup(day, key, label, data) {
+  const cell = data.timetable[day]?.[key] ?? {subject:'',teacher:'',room:''};
+  _ctx = {day, key, data};
+  document.getElementById('edit-popup-title').textContent = `${day}요일 · ${label}`;
+  document.getElementById('edit-subject').value = cell.subject;
+  document.getElementById('edit-teacher').value = cell.teacher;
+  document.getElementById('edit-room').value = cell.room;
+  document.getElementById('edit-overlay').classList.add('open');
+  document.getElementById('edit-subject').focus();
+}
+
+function closeEditPopup() {
+  document.getElementById('edit-overlay').classList.remove('open');
+  _ctx = null;
+}
+
+function saveEdit() {
+  if (!_ctx) return;
+  const {day, key, data} = _ctx;
+  if (!data.timetable[day]) data.timetable[day] = {};
+  data.timetable[day][key] = {
+    subject: document.getElementById('edit-subject').value.trim(),
+    teacher: document.getElementById('edit-teacher').value.trim(),
+    room:    document.getElementById('edit-room').value.trim(),
+  };
+  save(data); closeEditPopup(); renderTodayTimetable(data);
+}
+
+function deleteEdit() {
+  if (!_ctx) return;
+  const {day, key, data} = _ctx;
+  if (data.timetable[day]) data.timetable[day][key] = {subject:'',teacher:'',room:''};
+  save(data); closeEditPopup(); renderTodayTimetable(data);
+}
+
+// ── 할 일 ──
+function todayTodos(data) {
+  const ymd = todayYMD();
+  if (!data.todos[ymd]) data.todos[ymd] = [];
+  return data.todos[ymd];
+}
+
+let _dragTodoId = null;
+
+function renderTodos(data) {
+  const todos = todayTodos(data);
+  const list = document.getElementById('todo-list');
+  list.innerHTML = '';
+  if (!todos.length) {
+    list.innerHTML = '<div class="todo-empty">nothing here yet</div>';
+    return;
+  }
+  for (const todo of todos) {
+    const item = document.createElement('div');
+    item.className = 'todo-item' + (todo.done ? ' done' : '');
+    item.draggable = true;
+    item.dataset.id = todo.id;
+
+    item.addEventListener('dragstart', e => {
+      _dragTodoId = todo.id;
+      item.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+    item.addEventListener('dragend', () => {
+      _dragTodoId = null;
+      item.classList.remove('dragging');
+    });
+
+    const check = document.createElement('div');
+    check.className = 'todo-check' + (todo.done ? ' checked' : '');
+    check.addEventListener('click', () => { todo.done=!todo.done; save(data); renderTodos(data); });
+
+    const drag = document.createElement('span');
+    drag.className = 'todo-drag-icon';
+    drag.textContent = '⠿';
+
+    const text = document.createElement('span');
+    text.className = 'todo-text';
+    text.textContent = todo.text;
+
+    const del = document.createElement('button');
+    del.className = 'todo-delete';
+    del.textContent = '×';
+    del.addEventListener('click', () => {
+      todos.splice(todos.indexOf(todo), 1);
+      save(data); renderTodos(data); renderPlanner(data);
+    });
+
+    item.append(check, drag, text, del);
+    list.appendChild(item);
+  }
+}
+
+function addTodo(data) {
+  const input = document.getElementById('todo-input');
+  const text = input.value.trim();
+  if (!text) return;
+  todayTodos(data).push({id:uid(), text, done:false});
+  save(data); renderTodos(data);
+  input.value = ''; input.focus();
+}
+
+// ── 할 일 피커 ──
+let _pickerSlotKey = null;
+let _pickerData    = null;
+
+function openTodoPicker(slotKey, anchorEl, data) {
+  _pickerSlotKey = slotKey;
+  _pickerData    = data;
+
+  const picker  = document.getElementById('todo-picker');
+  const todos   = todayTodos(data);
+  const schedule = todaySchedule(data);
+  const assigned = schedule[slotKey] || [];
+
+  picker.innerHTML = '';
+
+  const available = todos.filter(t => !t.done);
+  if (!available.length) {
+    picker.innerHTML = '<div class="picker-empty">할 일이 없습니다</div>';
+  } else {
+    for (const todo of available) {
+      const item = document.createElement('div');
+      const isAlready = assigned.includes(todo.id);
+      item.className = 'picker-item' + (isAlready ? ' already' : '');
+      item.textContent = todo.text;
+      if (!isAlready) {
+        item.addEventListener('mousedown', e => {
+          e.stopPropagation();
+          if (!schedule[slotKey]) schedule[slotKey] = [];
+          schedule[slotKey].push(todo.id);
+          save(data); renderPlanner(data);
+          closeTodoPicker();
+        });
+      }
+      picker.appendChild(item);
+    }
+  }
+
+  picker.classList.add('open');
+
+  // 위치 계산
+  const rect = anchorEl.getBoundingClientRect();
+  const pickerH = 220;
+  const top = rect.bottom + window.scrollY + 4;
+  const spaceBelow = window.innerHeight - rect.bottom;
+  picker.style.left = Math.min(rect.left, window.innerWidth - 250) + 'px';
+  picker.style.top  = (spaceBelow < pickerH ? rect.top + window.scrollY - pickerH - 4 : top) + 'px';
+}
+
+function closeTodoPicker() {
+  document.getElementById('todo-picker').classList.remove('open');
+  _pickerSlotKey = null;
+  _pickerData    = null;
+}
+
+// ── 시간대별 플래너 ──
+function todaySchedule(data) {
+  const ymd = todayYMD();
+  if (!data.schedule[ymd]) data.schedule[ymd] = {};
+  return data.schedule[ymd];
+}
+
+function renderPlanner(data) {
+  const schedule = todaySchedule(data);
+  const todos = todayTodos(data);
+  const container = document.getElementById('planner-slots');
+  container.innerHTML = '';
+
+  for (const slot of HOUR_SLOTS) {
+    const row = document.createElement('div');
+    row.className = 'planner-slot';
+
+    const timeDiv = document.createElement('div');
+    timeDiv.className = 'planner-slot-time';
+    timeDiv.innerHTML = `<div class="sp">${slot.label}</div>`;
+
+    const content = document.createElement('div');
+    content.className = 'planner-slot-content';
+
+    const assigned = schedule[slot.key] || [];
+    if (assigned.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'planner-slot-empty';
+      empty.textContent = 'drop or click +';
+      content.appendChild(empty);
+    } else {
+      for (const todoId of assigned) {
+        const todo = todos.find(t => t.id === todoId);
+        if (!todo) continue;
+        const task = document.createElement('div');
+        task.className = 'planner-task';
+        const taskText = document.createElement('span');
+        taskText.className = 'planner-task-text';
+        taskText.textContent = todo.text;
+        const rmBtn = document.createElement('button');
+        rmBtn.className = 'planner-task-remove';
+        rmBtn.textContent = '×';
+        rmBtn.addEventListener('click', () => {
+          schedule[slot.key] = schedule[slot.key].filter(id => id !== todoId);
+          save(data); renderPlanner(data);
+        });
+        task.append(taskText, rmBtn);
+        content.appendChild(task);
+      }
+    }
+
+    // + 버튼
+    const addBtn = document.createElement('button');
+    addBtn.className = 'planner-slot-add';
+    addBtn.textContent = '+';
+    addBtn.title = '할 일 추가';
+    addBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (_pickerSlotKey === slot.key) { closeTodoPicker(); return; }
+      openTodoPicker(slot.key, addBtn, data);
+    });
+
+    // 드롭 이벤트
+    row.addEventListener('dragover', e => {
+      e.preventDefault();
+      row.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+    row.addEventListener('drop', e => {
+      e.preventDefault();
+      row.classList.remove('drag-over');
+      if (!_dragTodoId) return;
+      if (!schedule[slot.key]) schedule[slot.key] = [];
+      if (!schedule[slot.key].includes(_dragTodoId)) {
+        schedule[slot.key].push(_dragTodoId);
+        save(data); renderPlanner(data);
+      }
+    });
+
+    row.append(timeDiv, content, addBtn);
+    container.appendChild(row);
+  }
+}
+
+// ── 온보딩 ──
+function showOnboarding(data) {
+  document.getElementById('onboarding').classList.add('open');
+  document.getElementById('ob-grade').focus();
+
+  function submitOnboarding() {
+    const grade = document.getElementById('ob-grade').value.trim();
+    const cls   = document.getElementById('ob-class').value.trim();
+    if (!grade || !cls) { document.getElementById('ob-grade').focus(); return; }
+    document.getElementById('onboarding').classList.remove('open');
+    document.getElementById('input-grade').value = grade;
+    document.getElementById('input-class').value = cls;
+    fetchNeisTimetable(grade, cls, data);
+  }
+
+  document.getElementById('btn-onboarding-start').addEventListener('click', submitOnboarding);
+  document.getElementById('ob-class').addEventListener('keydown', e => { if (e.key === 'Enter') submitOnboarding(); });
+  document.getElementById('ob-grade').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('ob-class').focus(); });
+  document.getElementById('btn-onboarding-skip').addEventListener('click', () => {
+    document.getElementById('onboarding').classList.remove('open');
+  });
+}
+
+// ── 초기화 ──
+function init() {
+  const data = load() ?? defaultData();
+  if (!data.schedule) data.schedule = {};
+
+  const now = new Date();
+  document.getElementById('header-date').textContent =
+    `${now.getFullYear()}. ${String(now.getMonth()+1).padStart(2,'0')}. ${String(now.getDate()).padStart(2,'0')}`;
+  document.getElementById('header-weekday').textContent =
+    `${WEEKDAYS[now.getDay()]} · ${WEEKDAYS_KO[now.getDay()]}요일`;
+
+  document.getElementById('edit-save').addEventListener('click', saveEdit);
+  document.getElementById('edit-cancel').addEventListener('click', closeEditPopup);
+  document.getElementById('edit-delete').addEventListener('click', deleteEdit);
+  document.getElementById('edit-overlay').addEventListener('click', e => {
+    if (e.target===document.getElementById('edit-overlay')) closeEditPopup();
+  });
+  document.addEventListener('keydown', e => { if(e.key==='Escape') { closeEditPopup(); closeTodoPicker(); } });
+  document.addEventListener('mousedown', e => {
+    const picker = document.getElementById('todo-picker');
+    if (!picker.contains(e.target)) closeTodoPicker();
+  });
+
+  document.getElementById('btn-add-todo').addEventListener('click', () => addTodo(data));
+  document.getElementById('todo-input').addEventListener('keydown', e => {
+    if (e.key==='Enter') addTodo(data);
+  });
+  document.getElementById('btn-clear-done').addEventListener('click', () => {
+    const ymd = todayYMD();
+    if (data.todos[ymd]) {
+      data.todos[ymd] = data.todos[ymd].filter(t=>!t.done);
+      save(data); renderTodos(data); renderPlanner(data);
+    }
+  });
+
+  // 학년/반 복원 or 온보딩
+  const gc = loadGC();
+  if (gc) {
+    document.getElementById('input-grade').value = gc.grade;
+    document.getElementById('input-class').value = gc.cls;
+  } else {
+    showOnboarding(data);
+  }
+
+  // 조회 버튼
+  document.getElementById('btn-fetch-tt').addEventListener('click', () => {
+    const grade = document.getElementById('input-grade').value.trim();
+    const cls   = document.getElementById('input-class').value.trim();
+    if (!grade || !cls) { alert('학년과 반을 입력해주세요.'); return; }
+    fetchNeisTimetable(grade, cls, data);
+  });
+
+  // 날짜 네비게이션
+  function navigateDay(delta) {
+    selectedDate = new Date(selectedDate);
+    selectedDate.setDate(selectedDate.getDate() + delta);
+    const newMon = fmtD(getMonday(selectedDate));
+    const gc = loadGC();
+    if (gc && fetchedWeekMon && newMon !== fetchedWeekMon) {
+      // 다른 주로 이동 → 재조회
+      fetchNeisTimetable(gc.grade, gc.cls, data);
+    } else {
+      renderTodayTimetable(data);
+    }
+  }
+  document.getElementById('btn-prev-day').addEventListener('click', () => navigateDay(-1));
+  document.getElementById('btn-next-day').addEventListener('click', () => navigateDay(+1));
+
+  renderTodayTimetable(data);
+  renderTodos(data);
+  renderPlanner(data);
+}
+
+// ── 스톱워치 ──
+(function () {
+  let running = false, elapsed = 0, startAt = 0, raf = null;
+  const display = document.getElementById('sw-display');
+  const btnStart = document.getElementById('sw-start');
+  const btnReset = document.getElementById('sw-reset');
+
+  function fmt(ms) {
+    const m  = Math.floor(ms / 60000);
+    const s  = Math.floor((ms % 60000) / 1000);
+    const d  = Math.floor((ms % 1000) / 100);
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${d}`;
+  }
+  function tick() {
+    display.textContent = fmt(elapsed + (Date.now() - startAt));
+    raf = requestAnimationFrame(tick);
+  }
+  function start() {
+    startAt = Date.now();
+    running = true;
+    btnStart.textContent = 'stop';
+    btnStart.classList.remove('primary');
+    btnStart.style.cssText = 'background:none;color:var(--text-sub);border-color:var(--border2);';
+    raf = requestAnimationFrame(tick);
+  }
+  function stop() {
+    elapsed += Date.now() - startAt;
+    running = false;
+    cancelAnimationFrame(raf);
+    btnStart.textContent = 'start';
+    btnStart.style.cssText = '';
+    btnStart.classList.add('primary');
+  }
+  btnStart.addEventListener('click', () => running ? stop() : start());
+  btnReset.addEventListener('click', () => {
+    if (running) { cancelAnimationFrame(raf); running = false; }
+    elapsed = 0;
+    btnStart.textContent = 'start';
+    btnStart.style.cssText = '';
+    btnStart.classList.add('primary');
+    display.textContent = '00:00.0';
+  });
+})();
+
+init();
+</script>
+</body>
+</html>
